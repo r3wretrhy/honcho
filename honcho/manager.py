@@ -118,6 +118,8 @@ class Manager(object):
                     self._processes[msg.name]['pid'] = msg.data['pid']
                     self._system_print("%s started (pid=%s)\n"
                                        % (msg.name, msg.data['pid']))
+                    if self._terminating:
+                        self._kill_one(msg.name)
                 elif msg.type == 'stop':
                     self._processes[msg.name]['returncode'] = msg.data['returncode']
                     self._system_print("%s stopped (rc=%s)\n"
@@ -154,23 +156,26 @@ class Manager(object):
         """
         self._killall(force=True)
 
+    def _kill_one(self, name, force=False):
+        p = self._processes[name]
+        signame = 'SIGKILL' if force else 'SIGTERM'
+        self._system_print("sending %s to %s (pid %s)\n" %
+                           (signame, name, p['pid']))
+        if force:
+            self._procmgr.kill(p['pid'])
+        else:
+            self._procmgr.terminate(p['pid'])
+
     def _killall(self, force=False):
         """Kill all remaining processes, forcefully if requested."""
         for_termination = []
 
         for n, p in self._processes.items():
-            if 'returncode' not in p:
+            if 'pid' in p and 'returncode' not in p:
                 for_termination.append(n)
 
         for n in for_termination:
-            p = self._processes[n]
-            signame = 'SIGKILL' if force else 'SIGTERM'
-            self._system_print("sending %s to %s (pid %s)\n" %
-                               (signame, n, p['pid']))
-            if force:
-                self._procmgr.kill(p['pid'])
-            else:
-                self._procmgr.terminate(p['pid'])
+            self._kill_one(n, force=force)
 
     def _start(self):
         for name, p in self._processes.items():
