@@ -338,3 +338,12 @@ def test_set_env_process_name():
     assert p[2].env["HONCHO_PROCESS_NAME"] == "foo.3"
     assert p[3].env["HONCHO_PROCESS_NAME"] == "bar.1"
     assert p[4].env["HONCHO_PROCESS_NAME"] == "bar.2"
+
+
+def test_set_env_process_name_not_overwritten_by_env():
+    p = ep(("foo", "some command"),
+           ("bar", "another command"),
+           env={"HONCHO_PROCESS_NAME": "stale.1", "ANIMAL": "giraffe"})
+    assert p[0].env["HONCHO_PROCESS_NAME"] == "foo.1"
+    assert p[1].env["HONCHO_PROCESS_NAME"] == "bar.1"
+    assert p[0].env["ANIMAL"] == "giraffe"

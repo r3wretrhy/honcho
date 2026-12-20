@@ -109,9 +109,8 @@ def expand_processes(processes, concurrency=None, env=None, quiet=None, port=Non
             n = "{0}.{1}".format(name, i + 1)
             c = cmd
             q = name in quiet
-            e = {'HONCHO_PROCESS_NAME': n}
-            if env is not None:
-                e.update(env)
+            e = env.copy() if env is not None else {}
+            e['HONCHO_PROCESS_NAME'] = n
             if port is not None:
                 e['PORT'] = str(port + i)
 
