@@ -360,8 +360,30 @@ def _parse_concurrency(desc):
     if desc is None:
         return result
     for item in desc.split(','):
+        if '=' not in item:
+            raise CommandError(
+                "Invalid concurrency specification '{0}': expected process=num".format(item)
+            )
         key, concurrency = item.split('=', 1)
-        result[key] = int(concurrency)
+        if not key:
+            raise CommandError(
+                "Invalid concurrency specification '{0}': missing process name".format(item)
+            )
+        try:
+            count = int(concurrency)
+        except ValueError:
+            raise CommandError(
+                "Invalid concurrency count '{0}' for process '{1}': must be a non-negative integer".format(
+                    concurrency, key
+                )
+            )
+        if count < 0:
+            raise CommandError(
+                "Invalid concurrency count '{0}' for process '{1}': must be a non-negative integer".format(
+                    concurrency, key
+                )
+            )
+        result[key] = count
     return result
 
 
