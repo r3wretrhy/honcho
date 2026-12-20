@@ -62,6 +62,8 @@ def _add_common_args(parser, with_defaults=False):
                         help='disable logging prefix')
     parser.add_argument('-f', '--procfile',
                         metavar='FILE',
+                        dest='procfile' if with_defaults else '_sub_procfile',
+                        action='append',
                         default=suppress,
                         help=f'procfile path (default: {DEFAULTS["procfile"]})')
     parser.add_argument('-v', '--version',
@@ -69,7 +71,21 @@ def _add_common_args(parser, with_defaults=False):
                         version='%(prog)s ' + __version__)
 
 
-parser = argparse.ArgumentParser(
+class _ArgumentParser(argparse.ArgumentParser):
+    def parse_known_args(self, args=None, namespace=None):
+        namespace, rest = super().parse_known_args(args, namespace)
+        if hasattr(namespace, 'procfile') and hasattr(namespace, '_sub_procfile'):
+            sub_procfile = namespace._sub_procfile
+            delattr(namespace, '_sub_procfile')
+            if sub_procfile:
+                if namespace.procfile is None:
+                    namespace.procfile = list(sub_procfile)
+                else:
+                    namespace.procfile = list(namespace.procfile) + list(sub_procfile)
+        return namespace, rest
+
+
+parser = _ArgumentParser(
     'honcho',
     description='Manage Procfile-based applications')
 _add_common_args(parser, with_defaults=True)

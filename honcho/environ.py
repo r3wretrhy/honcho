@@ -19,14 +19,27 @@ class Env(object):
             raise ValueError(f"invalid value for port: '{self._c['port']}'")
 
     @property
+    def procfiles(self):
+        procfile = self._c['procfile']
+        if isinstance(procfile, (list, tuple)):
+            paths = procfile
+        else:
+            paths = [procfile]
+        return [os.path.join(self._c['app_root'], p) for p in paths]
+
+    @property
     def procfile(self):
-        return os.path.join(self._c['app_root'], self._c['procfile'])
+        return self.procfiles[0]
 
     def load_procfile(self):
-        with open(self.procfile) as f:
-            content = f.read()
+        procfile = Procfile()
+        for path in self.procfiles:
+            with open(path) as f:
+                content = f.read()
+            for name, command in parse_procfile(content).processes.items():
+                procfile.add_process(name, command)
 
-        return parse_procfile(content)
+        return procfile
 
 
 class Procfile(object):
