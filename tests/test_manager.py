@@ -210,3 +210,45 @@ class TestManager(object):
         self.run_history('output_after_stop')
         assert self.p.got_line(b'fishmongers\n')
         assert self.p.got_line(b'butchers\n')
+
+    def test_terminate_skips_unstarted_processes(self):
+        terminated = []
+
+        class RecordingProcessManager(FakeProcessManager):
+            def terminate(self, pid):
+                terminated.append(pid)
+
+        self.m._procmgr = RecordingProcessManager()
+        self.m.add_process('foo', 'echo foo')
+        self.m.add_process('bar', 'echo bar')
+        self.m._processes['foo']['pid'] = 123
+
+        self.m.terminate()
+
+        assert terminated == [123]
+
+    def test_late_start_during_termination_is_terminated(self):
+        terminated = []
+
+        class RecordingProcessManager(FakeProcessManager):
+            def terminate(self, pid):
+                terminated.append(pid)
+
+        self.m._procmgr = RecordingProcessManager()
+        self.m._process_ctor = FakeProcess
+        self.m.add_process('foo', 'echo foo')
+        self.m.terminate()
+        self.m.events.put(Message(type='start',
+                                  data={'pid': 456},
+                                  time=datetime.datetime.now(),
+                                  name='foo',
+                                  colour=None))
+        self.m.events.put(Message(type='stop',
+                                  data={'returncode': -15},
+                                  time=datetime.datetime.now(),
+                                  name='foo',
+                                  colour=None))
+
+        self.m.loop()
+
+        assert terminated == [456]
