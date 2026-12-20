@@ -88,3 +88,16 @@ def test_procfile_precedence(monkeypatch):
     args = command.parser.parse_args(['start', '-f', 'Procfile.cli'])
     result = command.map_from(args)['procfile']
     assert result == 'Procfile.cli'
+
+
+def test_parse_concurrency_valid():
+    result = command._parse_concurrency('web=2,worker=0')
+    assert result['web'] == 2
+    assert result['worker'] == 0
+    assert result['other'] == 1
+
+
+@pytest.mark.parametrize('desc', ['web', 'web=abc', '=2', 'web=-1'])
+def test_parse_concurrency_invalid(desc):
+    with pytest.raises(command.CommandError):
+        command._parse_concurrency(desc)
