@@ -61,7 +61,7 @@ def parse(content):
         tokens = list(lexer)
 
         # parses the assignment statement
-        if len(tokens) < 3:
+        if len(tokens) < 2:
             continue
 
         name, op = tokens[:2]

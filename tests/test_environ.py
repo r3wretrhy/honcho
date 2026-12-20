@@ -116,6 +116,14 @@ from honcho import environ
          'NEWLINES': 'foo\nbar',
          'DOLLAR': 'foo\\$bar'}
     ],
+    [
+        # Empty unquoted value
+        """
+        EMPTY=
+        EMPTY_WITH_COMMENT= # comment
+        """,
+        {'EMPTY': '', 'EMPTY_WITH_COMMENT': ''}
+    ],
 ])
 def test_environ_parse(content, commands):
     content = textwrap.dedent(content)
