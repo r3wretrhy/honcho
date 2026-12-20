@@ -338,3 +338,24 @@ def test_set_env_process_name():
     assert p[2].env["HONCHO_PROCESS_NAME"] == "foo.3"
     assert p[3].env["HONCHO_PROCESS_NAME"] == "bar.1"
     assert p[4].env["HONCHO_PROCESS_NAME"] == "bar.2"
+
+
+def test_env_load_multiple_procfiles(tmp_path):
+    (tmp_path / 'Procfile').write_text('web: python web.py\n')
+    (tmp_path / 'Procfile.extra').write_text('worker: python worker.py\n')
+
+    env = environ.Env({'app_root': str(tmp_path), 'procfile': ['Procfile', 'Procfile.extra']})
+    procfile = env.load_procfile()
+    assert list(procfile.processes.items()) == [
+        ('web', 'python web.py'),
+        ('worker', 'python worker.py'),
+    ]
+
+
+def test_env_load_multiple_procfiles_duplicate_process_name(tmp_path):
+    (tmp_path / 'Procfile').write_text('web: python web.py\n')
+    (tmp_path / 'Procfile.extra').write_text('web: python other.py\n')
+
+    env = environ.Env({'app_root': str(tmp_path), 'procfile': ['Procfile', 'Procfile.extra']})
+    with pytest.raises(AssertionError):
+        env.load_procfile()

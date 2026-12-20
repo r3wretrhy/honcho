@@ -10,6 +10,11 @@ from honcho import command
         ['start', '-f', 'Procfile'],
         ['-f', 'Procfile', 'start'],
     ],
+    [
+        ['start', '-f', 'Procfile', '-f', 'Procfile.extra'],
+        ['-f', 'Procfile', '-f', 'Procfile.extra', 'start'],
+        ['-f', 'Procfile', 'start', '-f', 'Procfile.extra'],
+    ],
     # Regression tests for #223
     [
         ['start', '--no-prefix'],
@@ -87,4 +92,9 @@ def test_procfile_precedence(monkeypatch):
     # CLI override
     args = command.parser.parse_args(['start', '-f', 'Procfile.cli'])
     result = command.map_from(args)['procfile']
-    assert result == 'Procfile.cli'
+    assert result == ['Procfile.cli']
+
+    # Multiple CLI overrides
+    args = command.parser.parse_args(['-f', 'Procfile.one', '-f', 'Procfile.two', 'start'])
+    result = command.map_from(args)['procfile']
+    assert result == ['Procfile.one', 'Procfile.two']

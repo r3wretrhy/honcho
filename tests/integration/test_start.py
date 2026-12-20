@@ -59,3 +59,17 @@ def test_start_returncode(testenv):
     ret, out, err = testenv.run_honcho(['start'])
 
     assert ret == 42
+
+
+@pytest.mark.parametrize('testenv', [{
+    'Procfile': 'foo: {0} test_foo.py'.format(python_bin),
+    'Procfile.extra': 'bar: {0} test_bar.py'.format(python_bin),
+    'test_foo.py': 'print("from_foo")',
+    'test_bar.py': 'print("from_bar")',
+}], indirect=True)
+def test_start_multiple_procfiles(testenv):
+    ret, out, err = testenv.run_honcho(['-f', 'Procfile', '-f', 'Procfile.extra', 'start'])
+
+    assert ret == 0
+    assert 'from_foo' in out
+    assert 'from_bar' in out
