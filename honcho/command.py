@@ -101,6 +101,7 @@ def command_export(args):
 
     procfile = _procfile(env)
     app_env = _read_env(args.app_root, args.env)
+    app_env.pop('PORT', None)
     concurrency = _parse_concurrency(args.concurrency)
     port = _port(env)
 
@@ -225,6 +226,7 @@ def command_start(args):
     procfile = _procfile(env)
     concurrency = _parse_concurrency(args.concurrency)
     app_env = _read_env(args.app_root, args.env)
+    app_env.pop('PORT', None)
     quiet = _parse_quiet(args.quiet)
     port = _port(env)
 
