@@ -59,3 +59,36 @@ def test_run_options_positionals_separator(testenv):
 
     assert ret == 0
     assert out == 'elephant\n'
+
+
+@pytest.mark.parametrize('testenv', [{
+    'test.py': script,
+}], indirect=True)
+def test_run_missing_env_file_errors(testenv):
+    ret, out, err = testenv.run_honcho(['-e', 'missing.env',
+                                       'run', python_bin, 'test.py'])
+
+    assert ret != 0
+    assert 'missing.env' in err
+
+
+@pytest.mark.parametrize('testenv', [{
+    '.env.x': 'ANIMAL=giraffe',
+    'test.py': script,
+}], indirect=True)
+def test_run_missing_env_file_in_list_errors(testenv):
+    ret, out, err = testenv.run_honcho(['run', '-e', '.env.x,missing.env',
+                                       python_bin, 'test.py'])
+
+    assert ret != 0
+    assert 'missing.env' in err
+
+
+@pytest.mark.parametrize('testenv', [{
+    'test.py': script,
+}], indirect=True)
+def test_run_missing_default_env_file_ok(testenv):
+    ret, out, err = testenv.run_honcho(['run', python_bin, 'test.py'])
+
+    assert ret == 0
+    assert out == 'elephant\n'

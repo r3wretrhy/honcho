@@ -45,8 +45,10 @@ class CommandError(Exception):
 
 def _add_common_args(parser, with_defaults=False):
     suppress = None if with_defaults else argparse.SUPPRESS
+    # keep the default as None so _read_env can tell a missing default .env
+    # apart from an env file the user asked for with -e/--env
     parser.add_argument('-e', '--env',
-                        default=(suppress or '.env'),
+                        default=suppress,
                         help='environment file[,file] (default: .env)')
     parser.add_argument('-d', '--app-root',
                         metavar='DIR',
@@ -343,6 +345,11 @@ def _port(env):
 
 
 def _read_env(app_root, env):
+    if env is None:
+        env = '.env'
+        required = False
+    else:
+        required = True
     files = [e.strip() for e in env.split(',')]
     content = []
     for envfile in files:
@@ -350,7 +357,10 @@ def _read_env(app_root, env):
             with open(os.path.join(app_root, envfile)) as f:
                 content.append(f.read())
         except IOError:
-            pass
+            if required:
+                raise CommandError(
+                    "environment file '{0}' does not exist or is not a file"
+                    .format(os.path.join(app_root, envfile)))
 
     return environ.parse('\n'.join(content))
 
